@@ -17,7 +17,7 @@ function createResponse() {
     json(data) {
       this.body = data;
       return this;
-    }
+    },
   };
 }
 
@@ -38,20 +38,20 @@ test('allows a valid request and stores parsed data', () => {
   const request = {
     body: { title: '  DevFlow  ' },
     params: { taskId: '123' },
-    query: { page: '2' }
+    query: { page: '2' },
   };
 
   const { response, nextCalled } = executeMiddleware(
     {
       body: z.object({
-        title: z.string().trim()
+        title: z.string().trim(),
       }),
       params: z.object({
-        taskId: z.string()
+        taskId: z.string(),
       }),
       query: z.object({
-        page: z.coerce.number().int()
-      })
+        page: z.coerce.number().int(),
+      }),
     },
     request
   );
@@ -62,7 +62,7 @@ test('allows a valid request and stores parsed data', () => {
   assert.deepEqual(request.validated, {
     body: { title: 'DevFlow' },
     params: { taskId: '123' },
-    query: { page: 2 }
+    query: { page: 2 },
   });
 });
 
@@ -70,14 +70,14 @@ test('rejects invalid request body', () => {
   const request = {
     body: { title: 123 },
     params: {},
-    query: {}
+    query: {},
   };
 
   const { response, nextCalled } = executeMiddleware(
     {
       body: z.object({
-        title: z.string()
-      })
+        title: z.string(),
+      }),
     },
     request
   );
@@ -93,14 +93,14 @@ test('rejects invalid request parameters', () => {
   const request = {
     body: {},
     params: { taskId: 123 },
-    query: {}
+    query: {},
   };
 
   const { response, nextCalled } = executeMiddleware(
     {
       params: z.object({
-        taskId: z.string()
-      })
+        taskId: z.string(),
+      }),
     },
     request
   );
@@ -114,14 +114,14 @@ test('rejects invalid query parameters', () => {
   const request = {
     body: {},
     params: {},
-    query: { page: 'invalid' }
+    query: { page: 'invalid' },
   };
 
   const { response, nextCalled } = executeMiddleware(
     {
       query: z.object({
-        page: z.coerce.number().int()
-      })
+        page: z.coerce.number().int(),
+      }),
     },
     request
   );
@@ -135,14 +135,14 @@ test('returns all validation errors across request parts', () => {
   const request = {
     body: { title: 123 },
     params: { taskId: 456 },
-    query: { page: 'invalid' }
+    query: { page: 'invalid' },
   };
 
   const { response, nextCalled } = executeMiddleware(
     {
       body: z.object({ title: z.string() }),
       params: z.object({ taskId: z.string() }),
-      query: z.object({ page: z.coerce.number() })
+      query: z.object({ page: z.coerce.number() }),
     },
     request
   );
@@ -160,7 +160,7 @@ test('allows requests when no schemas are provided', () => {
   const request = {
     body: {},
     params: {},
-    query: {}
+    query: {},
   };
 
   const { response, nextCalled } = executeMiddleware({}, request);
@@ -173,14 +173,14 @@ test('validates only the request parts with supplied schemas', () => {
   const request = {
     body: { title: 'Valid task' },
     params: { taskId: 123 },
-    query: {}
+    query: {},
   };
 
   const { response, nextCalled } = executeMiddleware(
     {
       body: z.object({
-        title: z.string()
-      })
+        title: z.string(),
+      }),
     },
     request
   );
@@ -199,21 +199,21 @@ test('integrates with Express and validates real HTTP requests', async () => {
     '/tasks/:taskId',
     validateRequest({
       body: z.object({
-        title: z.string().trim().min(3)
+        title: z.string().trim().min(3),
       }),
       params: z.object({
-        taskId: z.string()
+        taskId: z.string(),
       }),
       query: z.object({
-        page: z.coerce.number().int().positive()
-      })
+        page: z.coerce.number().int().positive(),
+      }),
     }),
     (req, res) => {
       controllerCalls++;
 
       res.json({
         success: true,
-        data: req.validated
+        data: req.validated,
       });
     }
   );
@@ -225,14 +225,11 @@ test('integrates with Express and validates real HTTP requests', async () => {
 
   try {
     // Valid request
-    const validResponse = await fetch(
-      `${baseUrl}/tasks/123?page=2`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: '  DevFlow Task  ' })
-      }
-    );
+    const validResponse = await fetch(`${baseUrl}/tasks/123?page=2`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: '  DevFlow Task  ' }),
+    });
 
     const validData = await validResponse.json();
 
@@ -243,14 +240,11 @@ test('integrates with Express and validates real HTTP requests', async () => {
     assert.equal(controllerCalls, 1);
 
     // Invalid request
-    const invalidResponse = await fetch(
-      `${baseUrl}/tasks/123?page=invalid`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'x' })
-      }
-    );
+    const invalidResponse = await fetch(`${baseUrl}/tasks/123?page=invalid`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'x' }),
+    });
 
     const invalidData = await invalidResponse.json();
 

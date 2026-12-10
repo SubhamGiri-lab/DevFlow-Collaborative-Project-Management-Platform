@@ -9,8 +9,10 @@ import { validateEnv } from '../src/config/env.schema.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VALID_SECRET = '9f8e7d6c5b4a39281726354453627180abcdef1234567890';
-const VALID_DB_URL = 'postgresql://devflow:strong_db_pass_99@db.example.com:5432/devflow?schema=public';
-const LOCAL_DB_URL = 'postgresql://devflow:devflow_local_password@localhost:5432/devflow?schema=public';
+const VALID_DB_URL =
+  'postgresql://devflow:strong_db_pass_99@db.example.com:5432/devflow?schema=public';
+const LOCAL_DB_URL =
+  'postgresql://devflow:devflow_local_password@localhost:5432/devflow?schema=public';
 
 test('validateEnv applies safe local defaults when optional variables are omitted', () => {
   const result = validateEnv({
@@ -198,7 +200,12 @@ test('validateEnv enforces stricter requirements in production', () => {
     /CLIENT_URL: is required in production/
   );
 
-  for (const loopbackUrl of ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173', 'http://0.0.0.0:5173']) {
+  for (const loopbackUrl of [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://[::1]:5173',
+    'http://0.0.0.0:5173',
+  ]) {
     assert.throws(
       () =>
         validateEnv({
@@ -258,10 +265,17 @@ test('server env.js and server.js fail fast on startup without printing secrets'
   const serverModulePath = path.resolve(__dirname, '../src/server.js');
   const sensitiveJwt = 'short_secret_do_not_print';
 
+  // Convert absolute Windows paths to file:// URLs for ES module imports
+  const toFileUrl = (p) => {
+    const normalized = path.resolve(p).replace(/\\/g, '/');
+    return `file://${normalized.startsWith('/') ? '' : '/'}${normalized}`;
+  };
+
   for (const targetPath of [envModulePath, serverModulePath]) {
+    const fileUrl = toFileUrl(targetPath);
     const child = spawnSync(
       process.execPath,
-      ['--input-type=module', '-e', `import ${JSON.stringify(targetPath)};`],
+      ['--input-type=module', '-e', `import ${JSON.stringify(fileUrl)};`],
       {
         env: {
           PATH: process.env.PATH,

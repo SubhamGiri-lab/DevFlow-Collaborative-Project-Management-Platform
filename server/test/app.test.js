@@ -65,7 +65,7 @@ test('malformed JSON requests return a client error', async () => {
   const response = await fetch(baseUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: '{"invalid":'
+    body: '{"invalid":',
   });
   const body = await response.json();
 

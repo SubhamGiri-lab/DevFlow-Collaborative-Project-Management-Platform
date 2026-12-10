@@ -8,7 +8,7 @@ export const ORG_ROLES = Object.freeze({
 
 const VALID_ROLES = new Set(Object.values(ORG_ROLES));
 
-function httpError(statusCode, message) {
+export function httpError(statusCode, message) {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
@@ -53,7 +53,9 @@ export function authorizeRoles(allowedRoles, { prisma = defaultPrisma } = {}) {
         return next(httpError(403, 'You are not a member of this organization'));
       }
 
-      const role = String(membership.role || '').trim().toUpperCase();
+      const role = String(membership.role || '')
+        .trim()
+        .toUpperCase();
       if (!roles.includes(role)) {
         return next(httpError(403, 'Insufficient organization role permissions'));
       }

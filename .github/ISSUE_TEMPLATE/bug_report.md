@@ -1,13 +1,15 @@
 ---
 name: Bug report
 about: Report a reproducible problem
-title: "[BUG] "
+title: '[BUG] '
 labels: bug
-assignees: ""
+assignees: ''
 ---
+
 ## Describe the bug
 
 ## Steps to reproduce
+
 1.
 2.
 3.
@@ -17,6 +19,7 @@ assignees: ""
 ## Actual behavior
 
 ## Environment
+
 - Browser/OS:
 - Node version:
 - Commit/branch:

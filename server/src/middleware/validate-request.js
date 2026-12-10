@@ -1,4 +1,3 @@
-
 const REQUEST_PARTS = ['body', 'params', 'query'];
 
 export function validateRequest(schemas = {}) {
@@ -18,7 +17,7 @@ export function validateRequest(schemas = {}) {
           ...result.error.issues.map((issue) => ({
             field: [part, ...issue.path].join('.'),
             message: issue.message,
-            code: issue.code
+            code: issue.code,
           }))
         );
       } else {
@@ -30,13 +29,13 @@ export function validateRequest(schemas = {}) {
       return res.status(400).json({
         success: false,
         message: 'Validation failed',
-        errors
+        errors,
       });
     }
 
     req.validated = {
       ...(req.validated || {}),
-      ...validated
+      ...validated,
     };
 
     return next();

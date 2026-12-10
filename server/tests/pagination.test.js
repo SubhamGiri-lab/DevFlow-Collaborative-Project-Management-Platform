@@ -138,7 +138,10 @@ test('parsePagination rejects non-object queries and safe-integer skip overflows
 });
 
 test('parsePagination validates configuration options strictly', () => {
-  assert.throws(() => parsePagination({}, { maxLimit: 0 }), /maxLimit must be a positive safe integer/);
+  assert.throws(
+    () => parsePagination({}, { maxLimit: 0 }),
+    /maxLimit must be a positive safe integer/
+  );
   assert.throws(
     () => parsePagination({}, { defaultLimit: 50, maxLimit: 25 }),
     /defaultLimit cannot exceed maxLimit/
@@ -192,8 +195,14 @@ test('buildPaginationMeta computes accurate metadata across boundary and empty t
     hasPrevPage: true,
   });
 
-  assert.throws(() => buildPaginationMeta({ page: 1, limit: 20, total: -1 }), /total must be a non-negative safe integer/);
-  assert.throws(() => buildPaginationMeta({ page: 0, limit: 20, total: 10 }), /page must be a positive safe integer/);
+  assert.throws(
+    () => buildPaginationMeta({ page: 1, limit: 20, total: -1 }),
+    /total must be a non-negative safe integer/
+  );
+  assert.throws(
+    () => buildPaginationMeta({ page: 0, limit: 20, total: 10 }),
+    /page must be a positive safe integer/
+  );
 });
 
 test('createPaginatedResult packages items and pagination metadata', () => {
@@ -215,7 +224,10 @@ test('createPaginatedResult packages items and pagination metadata', () => {
     },
   });
 
-  assert.throws(() => createPaginatedResult('not-an-array', { page: 1, limit: 2, total: 0 }), /items must be an array/);
+  assert.throws(
+    () => createPaginatedResult('not-an-array', { page: 1, limit: 2, total: 0 }),
+    /items must be an array/
+  );
 });
 
 test('parsePagination errors integrate cleanly with Express errorHandler returning HTTP 400', async () => {

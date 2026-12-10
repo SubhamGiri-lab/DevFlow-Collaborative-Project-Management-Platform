@@ -1,9 +1,11 @@
 # CI Implementation Report — Issue #8
 
 ## Project
+
 **DevFlow Collaborative Project Management Platform**
 
 ## Issue
+
 **#8 — [FOUNDATION] Add automated CI workflow**
 
 ## 1. Executive summary
@@ -56,25 +58,25 @@ CI provides automated evidence; it does not replace code review and does not dep
 
 ## 5. Files changed
 
-| File | Responsibility |
-|---|---|
-| `.github/workflows/ci.yml` | Defines triggers, runner, Node version, npm cache, install, syntax, Prisma validation, tests, and frontend build. |
-| `server/package.json` | Adds the `db:validate` workspace script. |
-| `server/test/app.test.js` | Adds API smoke tests for the root endpoint, health endpoint, and unknown-route handling. |
-| `docs/ci-workflow.md` | Explains workflow behavior, local commands, and limitations. |
-| `docs/ci-implementation-report.md` | Records the problem, solution, architecture, validation, and scope. |
+| File                               | Responsibility                                                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`         | Defines triggers, runner, Node version, npm cache, install, syntax, Prisma validation, tests, and frontend build. |
+| `server/package.json`              | Adds the `db:validate` workspace script.                                                                          |
+| `server/test/app.test.js`          | Adds API smoke tests for the root endpoint, health endpoint, and unknown-route handling.                          |
+| `docs/ci-workflow.md`              | Explains workflow behavior, local commands, and limitations.                                                      |
+| `docs/ci-implementation-report.md` | Records the problem, solution, architecture, validation, and scope.                                               |
 
 ## 6. Test coverage
 
 The added test file starts the Express application on an ephemeral local port and verifies:
 
-| Test | Expected behavior |
-|---|---|
-| `GET /` | HTTP 200 and the expected API welcome message. |
-| `GET /api/health` | HTTP 200, healthy status, parseable timestamp, and numeric uptime. |
-| Unknown route | HTTP 404 with a structured error response. |
-| Unsupported method | HTTP 404 with the request method and path. |
-| Malformed JSON | HTTP 400 with a structured error response. |
+| Test               | Expected behavior                                                  |
+| ------------------ | ------------------------------------------------------------------ |
+| `GET /`            | HTTP 200 and the expected API welcome message.                     |
+| `GET /api/health`  | HTTP 200, healthy status, parseable timestamp, and numeric uptime. |
+| Unknown route      | HTTP 404 with a structured error response.                         |
+| Unsupported method | HTTP 404 with the request method and path.                         |
+| Malformed JSON     | HTTP 400 with a structured error response.                         |
 
 The test server is closed after the suite. The tests do not require a running database.
 

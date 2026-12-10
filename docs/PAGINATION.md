@@ -4,11 +4,11 @@ All collection endpoints in DevFlow use the reusable pagination helpers in [`ser
 
 ## Defaults & Caps
 
-| Constant | Value | Meaning |
-| --- | --- | --- |
-| `DEFAULT_PAGE` | `1` | Used when `page` is omitted or empty (`?page=`). |
-| `DEFAULT_LIMIT` | `20` | Used when `limit` is omitted or empty (`?limit=`). |
-| `MAX_LIMIT` | `100` | Maximum allowed page size; larger requested limits are capped at `100`. |
+| Constant        | Value | Meaning                                                                 |
+| --------------- | ----- | ----------------------------------------------------------------------- |
+| `DEFAULT_PAGE`  | `1`   | Used when `page` is omitted or empty (`?page=`).                        |
+| `DEFAULT_LIMIT` | `20`  | Used when `limit` is omitted or empty (`?limit=`).                      |
+| `MAX_LIMIT`     | `100` | Maximum allowed page size; larger requested limits are capped at `100`. |
 
 All three values can be overridden per endpoint via `parsePagination(req.query, { defaultPage, defaultLimit, maxLimit })`.
 
@@ -16,14 +16,14 @@ All three values can be overridden per endpoint via `parsePagination(req.query, 
 
 ## Input Validation & Normalization Rules
 
-| Input Example | Behavior | Reason |
-| --- | --- | --- |
-| `{}` or `{ page: '', limit: '  ' }` | Normalized to `{ page: 1, limit: 20, skip: 0, take: 20 }` | Safe defaults for omitted/blank query params |
-| `{ page: '2', limit: '25' }` | `{ page: 2, limit: 25, skip: 25, take: 25 }` | Valid positive integers |
-| `{ limit: '500' }` | `{ page: 1, limit: 100, skip: 0, take: 100 }` | Clamped to `MAX_LIMIT` (`100`) to protect DB/API performance |
-| `page=0`, `page=-1`, `limit=0`, `limit=-5` | **Throws `400` (`PaginationError`)** | Non-positive values are rejected instead of silently masked |
-| `page=1.5`, `limit=abc`, `limit=10px` | **Throws `400` (`PaginationError`)** | Malformed non-integer values are rejected |
-| `?page=1&page=2` (array param) | **Throws `400` (`PaginationError`)** | Ambiguous duplicate parameters are rejected |
+| Input Example                              | Behavior                                                  | Reason                                                       |
+| ------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------ |
+| `{}` or `{ page: '', limit: '  ' }`        | Normalized to `{ page: 1, limit: 20, skip: 0, take: 20 }` | Safe defaults for omitted/blank query params                 |
+| `{ page: '2', limit: '25' }`               | `{ page: 2, limit: 25, skip: 25, take: 25 }`              | Valid positive integers                                      |
+| `{ limit: '500' }`                         | `{ page: 1, limit: 100, skip: 0, take: 100 }`             | Clamped to `MAX_LIMIT` (`100`) to protect DB/API performance |
+| `page=0`, `page=-1`, `limit=0`, `limit=-5` | **Throws `400` (`PaginationError`)**                      | Non-positive values are rejected instead of silently masked  |
+| `page=1.5`, `limit=abc`, `limit=10px`      | **Throws `400` (`PaginationError`)**                      | Malformed non-integer values are rejected                    |
+| `?page=1&page=2` (array param)             | **Throws `400` (`PaginationError`)**                      | Ambiguous duplicate parameters are rejected                  |
 
 Because `PaginationError` sets `statusCode = 400`, Express's [`errorHandler`](../server/src/middleware/error-handler.js) automatically responds with HTTP `400` and `{ "success": false, "message": "..." }`.
 
@@ -31,21 +31,43 @@ Because `PaginationError` sets `statusCode = 400`, Express's [`errorHandler`](..
 
 ## Usage with Express & Prisma
 
+### Project List with Status Filter & Tenant Isolation
+
 ```js
 import { parsePagination, createPaginatedResult } from '../utils/pagination.js';
 import { prisma } from '../config/database.js';
+import { httpError } from '../middleware/role.middleware.js';
+
+const VALID_STATUSES = new Set(['ACTIVE', 'ARCHIVED', 'ON_HOLD', 'COMPLETED']);
 
 export async function listProjects(req, res, next) {
   try {
     const { page, limit, skip, take } = parsePagination(req.query);
 
+    // Validate status filter
+    const status = req.query.status?.trim?.().toUpperCase();
+    if (status && !VALID_STATUSES.has(status)) {
+      return next(httpError(400, `Invalid status. Allowed: ${[...VALID_STATUSES].join(', ')}`));
+    }
+
+    // Tenant isolation: organization from route param, never query/body/JWT
+    const organizationId = req.params.organizationId;
+    if (!organizationId) {
+      return next(httpError(400, 'Organization ID route parameter is required'));
+    }
+
+    const where = { organizationId };
+    if (status) where.status = status;
+
     const [items, total] = await Promise.all([
       prisma.project.findMany({
+        where,
         skip,
         take,
         orderBy: { createdAt: 'desc' },
+        select: { id: true, name: true, description: true, status: true, createdAt: true, updatedAt: true },
       }),
-      prisma.project.count(),
+      prisma.project.count({ where }),
     ]);
 
     res.status(200).json({
@@ -75,6 +97,7 @@ export async function listProjects(req, res, next) {
 ```
 
 ### Edge-Case Semantics
+
 - **Empty collection (`total = 0`)**: `totalPages` is `0`, `hasNextPage` is `false`, and `hasPrevPage` is `false`.
 - **Single page (`total <= limit`)**: `totalPages` is `1`, `hasNextPage` is `false`, and `hasPrevPage` is `false` on page `1`.
 - **Page beyond range (`page > totalPages`)**: Returns `items: []`, `hasNextPage: false`, and `hasPrevPage: true` when `total > 0` and `page > 1`.

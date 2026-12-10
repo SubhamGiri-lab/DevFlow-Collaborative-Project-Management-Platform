@@ -1,15 +1,17 @@
 ---
 name: Feature request
 about: Propose an improvement
-title: "[FEATURE] "
+title: '[FEATURE] '
 labels: enhancement
-assignees: ""
+assignees: ''
 ---
+
 ## Problem
 
 ## Proposed solution
 
 ## Acceptance criteria
+
 - [ ]
 
 ## Edge cases

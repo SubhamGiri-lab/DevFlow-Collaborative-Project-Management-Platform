@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - "feature/issue-*"
+      - 'feature/issue-*'
   pull_request:
     branches:
       - main
